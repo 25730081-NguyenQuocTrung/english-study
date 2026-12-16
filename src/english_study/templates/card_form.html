@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_forms.html" import card_fields %}
+{% block title %}Sửa thẻ {{ card.word }}{% endblock %}
+{% block body_class %}manage{% endblock %}
+{% block topbar %}
+  <a class="topbar-context" href="{{ url_for('manage.deck', deck_id=card.deck_id) }}">{{ card.deck.name }}</a>
+{% endblock %}
+{% block content %}
+<form method="post" class="narrow-form" novalidate>
+  <h1>Sửa thẻ</h1>
+  {{ card_fields(data, errors) }}
+  <div class="form-actions">
+    <button class="btn btn-ink" type="submit">Lưu thẻ</button>
+    <a class="btn" href="{{ url_for('manage.deck', deck_id=card.deck_id) }}">Huỷ</a>
+  </div>
+</form>
+
+<section class="narrow-form card-extra">
+  <h2 class="form-title">Tiến độ ôn</h2>
+  <p class="field-hint">
+    {% if card.repetitions == 0 and card.interval_days == 0 %}Thẻ chưa thuộc.
+    {% else %}Đã nhớ {{ card.repetitions }} lần liên tiếp.{% endif %}
+    {% if card.due <= now %}Đang đến hạn ôn.{% else %}Ôn lại sau {{ (card.due - now) | humanize }}.{% endif %}
+    Sửa nội dung không làm thay đổi tiến độ.
+  </p>
+  {% if card.repetitions or card.interval_days %}
+    <form method="post" action="{{ url_for('manage.reset_card', card_id=card.id) }}">
+      <button class="btn" type="submit">Học lại từ đầu</button>
+    </form>
+  {% endif %}
+
+  <details class="danger-zone">
+    <summary>Xoá thẻ này</summary>
+    <p class="field-hint">Thẻ “{{ card.word }}” và tiến độ ôn của nó sẽ bị xoá. Không thể hoàn tác.</p>
+    <form method="post" action="{{ url_for('manage.delete_card', card_id=card.id) }}">
+      <button class="btn btn-danger" type="submit">Xoá thẻ “{{ card.word }}”</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

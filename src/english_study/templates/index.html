@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+<section class="today">
+  {% if total_due %}
+    <h1>Hôm nay cần ôn {{ total_due }} thẻ</h1>
+    <p class="lead">Ôn đúng lúc sắp quên giúp nhớ từ lâu hơn. Mỗi lượt chỉ mất vài phút.</p>
+    <a class="btn btn-ink btn-lg" href="{{ url_for('main.study', deck_id=first_due.id) }}">Bắt đầu ôn</a>
+  {% elif decks %}
+    <h1>Bạn đã ôn xong hôm nay</h1>
+    <p class="lead">Không còn thẻ nào đến hạn. Làm một bài quiz hoặc thêm từ mới nếu muốn luyện thêm.</p>
+  {% else %}
+    <h1>Bắt đầu bằng một bộ thẻ</h1>
+    <p class="lead">Gom những từ bạn muốn nhớ vào một bộ thẻ. App sẽ nhắc bạn ôn đúng lúc.</p>
+    <a class="btn btn-ink btn-lg" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
+  {% endif %}
+</section>
+
+<section class="decks" aria-labelledby="decks-heading">
+  <div class="decks-head">
+    <h2 id="decks-heading" class="section-title">Bộ thẻ</h2>
+    <a class="btn" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
+  </div>
+  {% for d in decks %}
+    {% set pct = (100 * d.learned / d.total) | round | int if d.total else 0 %}
+    <article class="deck">
+      <div class="deck-info">
+        <h3 class="deck-name"><a href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">{{ d.deck.name }}</a></h3>
+        {% if d.deck.description %}<p class="deck-desc">{{ d.deck.description }}</p>{% endif %}
+        <div class="deck-progress">
+          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ d.total }}"
+               aria-valuenow="{{ d.learned }}" aria-label="Đã học">
+            <span style="width: {{ pct }}%"></span>
+          </div>
+          <span class="deck-count">Đã học {{ d.learned }}/{{ d.total }} từ</span>
+        </div>
+      </div>
+      <div class="deck-due">
+        {% if not d.total %}
+          <span class="quiet">Chưa có thẻ</span>
+        {% elif d.due %}
+          <span class="highlight">{{ d.due }} thẻ cần ôn</span>
+        {% else %}
+          <span class="quiet">Không có thẻ đến hạn</span>
+        {% endif %}
+      </div>
+      <div class="deck-actions">
+        {% if d.total %}
+          <a class="btn {{ 'btn-ink' if d.due else '' }}" href="{{ url_for('main.study', deck_id=d.deck.id) }}">Ôn thẻ</a>
+          <a class="btn" href="{{ url_for('main.quiz', deck_id=d.deck.id) }}">Làm quiz</a>
+        {% else %}
+          <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">Thêm thẻ</a>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <p class="empty">Chưa có bộ thẻ nào. Tạo một bộ, ví dụ theo chủ đề hoặc theo giáo trình bạn đang học, rồi thêm từ vào.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Xoá bộ thẻ{% endblock %}
+{% block body_class %}manage{% endblock %}
+{% block topbar %}<span class="topbar-context">{{ deck.name }}</span>{% endblock %}
+{% block content %}
+<form method="post" class="narrow-form">
+  <h1>Xoá bộ thẻ “{{ deck.name }}”?</h1>
+  <p class="lead">
+    {% if card_count %}{{ card_count }} thẻ trong bộ và toàn bộ tiến độ ôn của chúng cũng bị xoá.
+    {% else %}Bộ thẻ này chưa có thẻ nào.{% endif %}
+    Không thể hoàn tác.
+  </p>
+  <div class="form-actions">
+    <button class="btn btn-danger" type="submit">Xoá bộ thẻ</button>
+    <a class="btn" href="{{ url_for('manage.deck', deck_id=deck.id) }}">Giữ lại</a>
+  </div>
+</form>
+{% endblock %}

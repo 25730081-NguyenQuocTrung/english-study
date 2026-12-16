@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_forms.html" import card_fields %}
+{% block title %}{{ deck.name }}: quản lý thẻ{% endblock %}
+{% block body_class %}manage{% endblock %}
+{% block topbar %}<span class="topbar-context">{{ deck.name }}</span>{% endblock %}
+{% block content %}
+<section class="deck-head">
+  <div>
+    <h1>{{ deck.name }}</h1>
+    {% if deck.description %}<p class="lead">{{ deck.description }}</p>{% endif %}
+    <p class="deck-head-links">
+      <a href="{{ url_for('manage.edit_deck', deck_id=deck.id) }}">Đổi tên, mô tả</a>
+      <a href="{{ url_for('manage.delete_deck', deck_id=deck.id) }}" class="danger-link">Xoá bộ thẻ</a>
+    </p>
+  </div>
+  {% if cards %}
+    <div class="deck-actions">
+      <a class="btn btn-ink" href="{{ url_for('main.study', deck_id=deck.id) }}">Ôn thẻ</a>
+      <a class="btn" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz</a>
+    </div>
+  {% endif %}
+</section>
+
+<form method="post" action="{{ url_for('manage.add_card', deck_id=deck.id) }}"
+      class="add-card" id="add-card" novalidate>
+  <h2 class="form-title">Thêm thẻ mới</h2>
+  {{ card_fields(data, errors, autofocus_word=not errors) }}
+  <div class="form-actions">
+    <button class="btn btn-ink" type="submit">Thêm thẻ</button>
+    <span class="field-hint">Nhấn <kbd>Enter</kbd> để thêm nhanh, <kbd>Shift</kbd>+<kbd>Enter</kbd> để xuống dòng trong câu ví dụ</span>
+  </div>
+</form>
+
+<section class="card-list" aria-labelledby="cards-heading">
+  <h2 id="cards-heading" class="section-title">{{ cards|length }} thẻ trong bộ, mới thêm ở trên cùng</h2>
+  {% if cards %}
+    <ul class="cards">
+      {% for c in cards %}
+        <li class="card-row">
+          <span class="card-row-word" lang="en">{{ c.word }}{% if c.phonetic %} <span class="phonetic-inline">{{ c.phonetic }}</span>{% endif %}</span>
+          <span class="card-row-meaning">{{ c.meaning }}</span>
+          <span class="card-row-status">
+            {% if c.due <= now %}<span class="highlight">Đến hạn</span>
+            {% else %}ôn sau {{ (c.due - now) | humanize }}{% endif %}
+          </span>
+          <a class="card-row-edit" href="{{ url_for('manage.edit_card', card_id=c.id) }}"
+             aria-label="Sửa thẻ {{ c.word }}">Sửa</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">Bộ thẻ còn trống. Thêm vài từ ở form phía trên rồi bắt đầu ôn.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Enter in the example box adds the card too; Shift+Enter keeps a newline.
+  document.getElementById("f-example").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      e.target.form.requestSubmit();
+    }
+  });
+</script>
+{% endblock %}

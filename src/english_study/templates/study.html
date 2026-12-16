@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.name }}: ôn thẻ{% endblock %}
+{% block body_class %}study{% endblock %}
+{% block topbar %}
+  <a class="topbar-context" href="{{ url_for('manage.deck', deck_id=deck.id) }}">{{ deck.name }}</a>
+  {% if card %}<span class="topbar-meta">Còn {{ remaining }} thẻ</span>{% endif %}
+{% endblock %}
+{% block content %}
+{% if card %}
+  <div class="stage">
+    <div class="flashcard" id="flashcard" role="button" tabindex="0"
+         aria-label="Thẻ {{ card.word }}. Nhấn để xem nghĩa" aria-pressed="false">
+      <div class="flashcard-inner">
+        <div class="face face-front">
+          <p class="headword">{{ card.word }}</p>
+          {% if card.phonetic %}<p class="phonetic">{{ card.phonetic }}</p>{% endif %}
+        </div>
+        <div class="face face-back" aria-hidden="true">
+          <p class="headword headword-sm">{{ card.word }}{% if card.phonetic %} <span class="phonetic">{{ card.phonetic }}</span>{% endif %}</p>
+          <p class="meaning">{{ card.meaning }}</p>
+          {% if card.example %}<p class="example">{{ card.example }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <p class="flip-hint" id="flip-hint">Nhấn <kbd>Space</kbd> hoặc bấm vào thẻ để xem nghĩa</p>
+
+    <form method="post" action="{{ url_for('main.review', card_id=card.id) }}"
+          class="grades" id="grades" hidden>
+      <p class="grades-question">Bạn nhớ từ này thế nào?</p>
+      <div class="grades-row">
+        {% for c in choices %}
+          <button class="grade grade-{{ c.css }}" name="grade" value="{{ c.grade.value }}"
+                  data-key="{{ loop.index }}">
+            <span class="grade-label">{{ c.label }}</span>
+            <span class="grade-after">ôn lại sau {{ c.after | humanize }}</span>
+            <kbd>{{ loop.index }}</kbd>
+          </button>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+{% else %}
+  {% if not deck.cards.count() %}
+  <section class="done">
+    <h1>Bộ thẻ còn trống</h1>
+    <p class="lead">Thêm vài từ vào bộ “{{ deck.name }}” để bắt đầu ôn.</p>
+    <div class="done-actions">
+      <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=deck.id) }}">Thêm thẻ</a>
+    </div>
+  </section>
+  {% else %}
+  <section class="done">
+    <h1>Đã ôn hết thẻ đến hạn</h1>
+    {% if next_due_in %}
+      <p class="lead">Thẻ tiếp theo của bộ “{{ deck.name }}” sẽ đến hạn sau {{ next_due_in | humanize }}.</p>
+    {% endif %}
+    <div class="done-actions">
+      <a class="btn btn-ink" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz bộ này</a>
+      <a class="btn" href="{{ url_for('main.index') }}">Về danh sách bộ thẻ</a>
+    </div>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if card %}
+<script>
+(() => {
+  const card = document.getElementById("flashcard");
+  const grades = document.getElementById("grades");
+  const hint = document.getElementById("flip-hint");
+  const back = card.querySelector(".face-back");
+  const front = card.querySelector(".face-front");
+
+  function flip() {
+    const flipped = card.classList.toggle("is-flipped");
+    card.setAttribute("aria-pressed", String(flipped));
+    back.setAttribute("aria-hidden", String(!flipped));
+    front.setAttribute("aria-hidden", String(flipped));
+    if (flipped) {
+      grades.hidden = false;
+      hint.hidden = true;
+    }
+  }
+
+  card.addEventListener("click", flip);
+  card.focus();
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("button") && e.target !== card) return;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      flip();
+      return;
+    }
+    if (grades.hidden) return;
+    const btn = grades.querySelector(`[data-key="${e.key}"]`);
+    if (btn) btn.click();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

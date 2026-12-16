@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field %}
+{% block title %}{{ "Sửa bộ thẻ" if deck else "Tạo bộ thẻ" }}{% endblock %}
+{% block body_class %}manage{% endblock %}
+{% block topbar %}
+  <span class="topbar-context">{{ deck.name if deck else "Bộ thẻ mới" }}</span>
+{% endblock %}
+{% block content %}
+<form method="post" class="narrow-form" novalidate>
+  <h1>{{ "Sửa bộ thẻ" if deck else "Tạo bộ thẻ" }}</h1>
+  {{ field("name", "Tên bộ thẻ", data, errors, required=True, maxlength=120, autofocus=True,
+           placeholder="Ví dụ: IELTS chủ đề môi trường") }}
+  {{ field("description", "Mô tả", data, errors, textarea=True,
+           hint="Hiện dưới tên bộ thẻ ở trang chủ.") }}
+  <div class="form-actions">
+    <button class="btn btn-ink" type="submit">{{ "Lưu thay đổi" if deck else "Tạo bộ thẻ" }}</button>
+    <a class="btn" href="{{ url_for('manage.deck', deck_id=deck.id) if deck else url_for('main.index') }}">Huỷ</a>
+  </div>
+</form>
+{% endblock %}

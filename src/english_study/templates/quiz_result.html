@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Kết quả quiz{% endblock %}
+{% block body_class %}result{% endblock %}
+{% block topbar %}<span class="topbar-context">Quiz: {{ deck.name }}</span>{% endblock %}
+{% block content %}
+{% set total = results|length %}
+<section class="score-sheet">
+  <div class="score" aria-label="Điểm: {{ score }} trên {{ total }}">
+    <span><span class="score-num">{{ score }}</span><span class="score-den">/{{ total }}</span></span>
+  </div>
+  <div>
+    <h1>
+      {% if score == total %}Đúng hết, rất tốt
+      {% elif score >= total * 0.7 %}Khá tốt, còn {{ total - score }} từ cần xem lại
+      {% else %}Cần ôn thêm {{ total - score }} từ
+      {% endif %}
+    </h1>
+    <div class="done-actions">
+      <a class="btn btn-ink" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz mới</a>
+      <a class="btn" href="{{ url_for('main.study', deck_id=deck.id) }}">Ôn thẻ bộ này</a>
+    </div>
+  </div>
+</section>
+
+<ol class="answers">
+  {% for card, chosen, ok in results %}
+    <li class="answer {{ 'is-correct' if ok else 'is-wrong' }}">
+      <span class="answer-word">{{ card.word }}</span>
+      <span class="answer-meaning">
+        {% if not ok %}<s>{{ chosen or "bỏ trống" }}</s>{% endif %}
+        <mark>{{ card.meaning }}</mark>
+      </span>
+    </li>
+  {% endfor %}
+</ol>
+{% endblock %}

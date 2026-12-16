@@ -1,0 +1,41 @@
+{% macro field(name, label, data, errors, hint="", maxlength=None, required=False,
+                textarea=False, autofocus=False, placeholder="", lang=None) %}
+  {% set err = errors.get(name) %}
+  <div class="field{% if err %} has-error{% endif %}">
+    <label for="f-{{ name }}">{{ label }}{% if not required %} <span class="optional">(không bắt buộc)</span>{% endif %}</label>
+    {% if textarea %}
+      <textarea id="f-{{ name }}" name="{{ name }}" rows="2"
+        {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+        {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+        {% if lang %}lang="{{ lang }}"{% endif %}
+        {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elif hint %}aria-describedby="h-{{ name }}"{% endif %}
+        {% if autofocus %}autofocus{% endif %}>{{ data.get(name, "") }}</textarea>
+    {% else %}
+      <input id="f-{{ name }}" name="{{ name }}" type="text" value="{{ data.get(name, '') }}"
+        autocomplete="off" spellcheck="{{ 'true' if lang == 'en' else 'false' }}"
+        {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+        {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+        {% if lang %}lang="{{ lang }}"{% endif %}
+        {% if required %}required{% endif %}
+        {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elif hint %}aria-describedby="h-{{ name }}"{% endif %}
+        {% if autofocus %}autofocus{% endif %}>
+    {% endif %}
+    {% if err %}
+      <p class="field-error" id="e-{{ name }}">{{ err }}</p>
+    {% elif hint %}
+      <p class="field-hint" id="h-{{ name }}">{{ hint }}</p>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro card_fields(data, errors, autofocus_word=False) %}
+  <div class="card-fields">
+    {{ field("word", "Từ tiếng Anh", data, errors, required=True, maxlength=200,
+             autofocus=autofocus_word or errors.get("word"), placeholder="abandon", lang="en") }}
+    {{ field("phonetic", "Phiên âm", data, errors, maxlength=200, placeholder="/əˈbæn.dən/") }}
+    {{ field("meaning", "Nghĩa", data, errors, required=True, maxlength=500,
+             autofocus=errors.get("meaning") and not errors.get("word"), placeholder="từ bỏ") }}
+    {{ field("example", "Câu ví dụ", data, errors, textarea=True, maxlength=1000,
+             placeholder="They had to abandon the car in the snow.", lang="en") }}
+  </div>
+{% endmacro %}

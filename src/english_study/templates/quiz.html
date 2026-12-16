@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.name }}: quiz{% endblock %}
+{% block body_class %}quiz{% endblock %}
+{% block topbar %}
+  <span class="topbar-context">Quiz: {{ deck.name }}</span>
+  {% if questions|length >= 2 %}
+    <span class="topbar-meta" id="quiz-counter">{{ questions|length }} câu</span>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if questions|length < 2 %}
+  <section class="done">
+    <h1>Bộ thẻ này chưa đủ từ để tạo quiz</h1>
+    <p class="lead">Cần ít nhất 2 từ. Thêm từ vào bộ “{{ deck.name }}” rồi quay lại.</p>
+    <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=deck.id) }}">Thêm thẻ</a>
+  </section>
+{% else %}
+  <div class="quiz-progress" aria-hidden="true"><span id="quiz-bar"></span></div>
+  <form method="post" id="quiz-form" class="quiz-form">
+    {% for q in questions %}
+      <fieldset class="question" data-answer="{{ q.answer }}" {% if not loop.first %}hidden{% endif %}>
+        <legend class="question-prompt">
+          <span class="question-word">{{ q.word }}</span>
+          <span class="question-ask">nghĩa là gì?</span>
+        </legend>
+        <input type="hidden" name="card_id" value="{{ q.card_id }}">
+        <div class="options">
+          {% for opt in q.options %}
+            <label class="option">
+              <input type="radio" name="answer_{{ q.card_id }}" value="{{ opt }}" required>
+              <kbd>{{ loop.index }}</kbd>
+              <span class="option-text">{{ opt }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="feedback" aria-live="polite"></p>
+      </fieldset>
+    {% endfor %}
+    <div class="quiz-nav">
+      <button type="button" class="btn btn-ink btn-lg" id="quiz-next" disabled>Câu tiếp theo</button>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if questions|length >= 2 %}
+<script>
+(() => {
+  const form = document.getElementById("quiz-form");
+  const questions = [...form.querySelectorAll(".question")];
+  const next = document.getElementById("quiz-next");
+  const counter = document.getElementById("quiz-counter");
+  const bar = document.getElementById("quiz-bar");
+  let index = 0;
+
+  function show(i) {
+    questions.forEach((q, j) => (q.hidden = j !== i));
+    counter.textContent = `Câu ${i + 1}/${questions.length}`;
+    bar.style.width = `${(i / questions.length) * 100}%`;
+    next.disabled = true;
+    next.textContent = i === questions.length - 1 ? "Xem kết quả" : "Câu tiếp theo";
+    questions[i].querySelector("input[type=radio]").focus();
+  }
+
+  function answer(q, input) {
+    if (q.classList.contains("is-answered")) return;
+    q.classList.add("is-answered");
+    const correct = q.dataset.answer;
+    const ok = input.value === correct;
+    q.querySelectorAll(".option").forEach((label) => {
+      const radio = label.querySelector("input");
+      if (radio.value === correct) label.classList.add("is-correct");
+      else if (radio === input) label.classList.add("is-wrong");
+      else label.classList.add("is-dimmed");
+      if (radio !== input) radio.disabled = true;
+    });
+    q.querySelector(".feedback").textContent = ok
+      ? "Chính xác."
+      : `Chưa đúng. Đáp án: ${correct}`;
+    q.querySelector(".feedback").className = `feedback ${ok ? "ok" : "bad"}`;
+    bar.style.width = `${((index + 1) / questions.length) * 100}%`;
+    next.disabled = false;
+    next.focus();
+  }
+
+  form.addEventListener("change", (e) => {
+    if (e.target.type === "radio") answer(e.target.closest(".question"), e.target);
+  });
+
+  next.addEventListener("click", () => {
+    if (index === questions.length - 1) {
+      // disabled radios are not submitted; re-enable before sending
+      form.querySelectorAll("input:disabled").forEach((r) => (r.disabled = false));
+      form.submit();
+    } else {
+      show(++index);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const q = questions[index];
+    const n = Number(e.key);
+    if (n >= 1 && n <= 4 && !q.classList.contains("is-answered")) {
+      const radio = q.querySelectorAll("input[type=radio]")[n - 1];
+      if (radio) { radio.checked = true; answer(q, radio); }
+    } else if (e.key === "Enter" && !next.disabled && e.target !== next) {
+      e.preventDefault();
+      next.click();
+    }
+  });
+
+  show(0);
+})();
+</script>
+{% endif %}
+{% endblock %}
