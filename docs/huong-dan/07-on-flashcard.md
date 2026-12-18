@@ -2,6 +2,10 @@
 
 **Mục tiêu:** trang ôn thẻ: hiện từ → lật xem nghĩa → chọn mức nhớ → app tính lịch ôn mới (SM-2) → thẻ tiếp theo.
 
+> **Làm song song:** phần này làm được cùng lúc với 05, 06, 08, sau khi phần [04b](04b-khung-song-song.md) đã có trên `main`.
+> Phần này chỉ sửa `GRADE_LABELS`, thân hàm `study`, `review` trong `routes.py`, và tạo `templates/study.html`.
+> Chưa có form thêm thẻ (06) hay bộ mẫu (05), nên hãy tạo **dữ liệu thử** theo bước 8 của phần 04b.
+
 ## Luồng hoạt động
 
 ```
@@ -20,16 +24,9 @@ GET /decks/1/study ──▶ lấy thẻ đến hạn sớm nhất ──▶ stu
 >
 > **Vì sao cần?** Đây là chỗ thuật toán SM-2 (phần 04) gặp dữ liệu thật (phần 03). Route đọc thẻ từ DB, đưa cho thuật toán, rồi lưu kết quả; thiếu nó thì thuật toán chỉ nằm trên giấy.
 
-Sửa dòng import đầu file thành:
+Import đã có sẵn từ khung 04b, **không sửa** dòng import.
 
-```python
-from flask import Blueprint, abort, redirect, render_template, request, url_for
-
-from . import srs
-from .models import Card, Deck, db, utcnow
-```
-
-Thêm hằng số nhãn nút (sau `bp = Blueprint(...)`):
+Thêm hằng số nhãn nút ngay dưới dòng `bp = Blueprint(...)` (trên filter `humanize`):
 
 ```python
 GRADE_LABELS = [
@@ -40,12 +37,9 @@ GRADE_LABELS = [
 ]
 ```
 
-Thêm 2 route (cuối file):
+Trong mục `# ---------- Flashcards ----------`, thay 2 stub `study` và `review` (đang `return todo("Ôn flashcard", "07")`) bằng:
 
 ```python
-# ---------- Flashcards ----------
-
-
 @bp.get("/decks/<int:deck_id>/study")
 def study(deck_id: int):
     deck = db.get_or_404(Deck, deck_id)
@@ -166,7 +160,7 @@ Phân tích:
       <p class="lead">Thẻ tiếp theo của bộ “{{ deck.name }}” sẽ đến hạn sau {{ next_due_in | humanize }}.</p>
     {% endif %}
     <div class="done-actions">
-      {# TODO phần 08: nút "Làm quiz bộ này" #}
+      <a class="btn btn-ink" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz bộ này</a>
       <a class="btn" href="{{ url_for('main.index') }}">Về danh sách bộ thẻ</a>
     </div>
   </section>
@@ -222,6 +216,7 @@ Phân tích:
 - **Phím tắt**: Space/Enter lật thẻ, 1–4 chọn mức. `data-key` gắn số phím với nút.
 - `(() => { ... })()`: IIFE, gói biến vào phạm vi riêng, không làm "bẩn" biến toàn cục.
 - `role="button" tabindex="0"`: thẻ `div` dùng được bằng bàn phím như nút thật.
+- Link tới `manage.deck` (06) và `main.quiz` (08) dùng được ngay nhờ stub; bấm vào thì ra trang tạm cho tới khi gộp.
 
 ## Bước 3: Hiểu CSS lật thẻ 3D (trong `style.css`)
 
@@ -242,34 +237,21 @@ Phân tích:
 JS chỉ **bật/tắt class** `is-flipped`; CSS lo hiệu ứng. Đây là cách tách **hành vi** (JS) khỏi **trình bày** (CSS).
 Với người bật "giảm chuyển động", khối `prefers-reduced-motion` thay hiệu ứng xoay bằng ẩn/hiện mặt.
 
-## Bước 4: Gắn nút "Ôn thẻ"
-
-> **Là gì?** Nút dẫn từ trang bộ thẻ sang trang ôn.
->
-> **Vì sao cần?** Route `main.study` giờ đã tồn tại nên có thể thay chỗ `TODO` để lại ở phần 06.
-
-Trong `deck.html`, thay dòng `{# TODO phần 07-08 ... #}` bằng:
-
-```html
-  {% if cards %}
-    <div class="deck-actions">
-      <a class="btn btn-ink" href="{{ url_for('main.study', deck_id=deck.id) }}">Ôn thẻ</a>
-      {# TODO phần 08: nút Làm quiz #}
-    </div>
-  {% endif %}
-```
-
 ## ✅ Kiểm tra
 
-1. Vào bộ mẫu → "Ôn thẻ". Nhấn Space: thẻ lật, hiện 4 nút "ôn lại sau 10 phút / 1 ngày / 1 ngày / 1 ngày" (thẻ mới).
+Mở thẳng `http://127.0.0.1:5000/decks/<id>/study`, với `<id>` là id bộ "dữ liệu thử" in ra ở phần 04b.
+
+1. Nhấn Space: thẻ lật, hiện 4 nút "ôn lại sau 10 phút / 1 ngày / 1 ngày / 1 ngày" (thẻ mới).
 2. Nhấn phím 3 ("Nhớ") → sang thẻ khác, "Còn N thẻ" giảm 1.
-3. Vào trang quản lý: thẻ vừa ôn hiện "ôn sau 1 ngày".
-4. Bấm "Quên" một thẻ → thẻ đó quay lại sau 10 phút.
+3. Bấm "Quên" một thẻ → thẻ đó quay lại sau 10 phút.
+4. Ôn hết 5 thẻ → trang "Đã ôn hết thẻ đến hạn", báo thẻ tiếp theo đến hạn sau bao lâu.
 5. Thử gửi điểm sai:
 
 ```bash
 curl -i -X POST -d "grade=99" http://127.0.0.1:5000/cards/1/review   # HTTP/1.1 400 BAD REQUEST
 ```
+
+Việc kiểm tra "trang quản lý hiện *ôn sau 1 ngày* cho thẻ vừa ôn" cần phần 06, nên để dành tới phần 08b.
 
 ```bash
 git add . && git commit -m "Phần 07: ôn flashcard"
