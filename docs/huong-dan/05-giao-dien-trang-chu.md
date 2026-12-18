@@ -1,77 +1,12 @@
-# Phần 05: Giao diện nền, dữ liệu mẫu và trang chủ
+# Phần 05: Dữ liệu mẫu và trang chủ
 
-**Mục tiêu:** có layout chung cho mọi trang, nạp sẵn bộ thẻ mẫu ở lần chạy đầu, trang chủ liệt kê các bộ thẻ.
+**Mục tiêu:** nạp sẵn bộ thẻ mẫu ở lần chạy đầu, trang chủ liệt kê các bộ thẻ và cho biết hôm nay cần ôn bao nhiêu thẻ.
 
-## Kiến thức trước khi làm: Jinja2
+> **Làm song song:** phần này làm được cùng lúc với 06, 07, 08, sau khi phần [04b](04b-khung-song-song.md) đã có trên `main`.
+> `base.html`, `style.css` và cú pháp Jinja2 đã có ở phần 04b. Theo bảng sở hữu của 04b, phần này chỉ sửa
+> `seed.py`, `data/sample_words.csv`, `templates/index.html`, khối seed trong `__init__.py` và thân hàm `index` trong `routes.py`.
 
-| Cú pháp | Dùng để |
-|---------|---------|
-| `{{ biến }}` | In giá trị (tự **escape** HTML, chống chèn mã độc XSS) |
-| `{% if %}...{% endif %}`, `{% for %}...{% endfor %}` | Điều kiện, vòng lặp |
-| `{% extends "base.html" %}` + `{% block x %}` | **Kế thừa**: trang con chỉ điền vào các "chỗ trống" của khung |
-| `{{ x \| filter }}` | Biến đổi giá trị, ví dụ `round`, `length` |
-| `url_for('static', filename='style.css')` | Sinh URL file tĩnh |
-
-## Bước 1: Layout chung: `templates/base.html`
-
-> **Là gì?** Template khung chung cho mọi trang: phần `<head>`, thanh trên cùng, vùng thông báo, vùng nội dung.
->
-> **Vì sao cần?** Mọi trang đều có chung phần đầu và CSS. Viết một lần rồi cho các trang khác kế thừa, khỏi lặp lại HTML; sửa thanh trên cùng một chỗ là mọi trang đổi theo.
-
-```html
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}English Study{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="{% block body_class %}{% endblock %}">
-  <header class="topbar">
-    <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="brand-mark" aria-hidden="true"></span>English Study
-    </a>
-    {% block topbar %}{% endblock %}
-  </header>
-  <main class="page">
-    {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        <div class="notice" role="status">
-          {% for m in messages %}<p>{{ m }}</p>{% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
-  {% block scripts %}{% endblock %}
-</body>
-</html>
-```
-
-- 5 block để trang con điền: `title`, `body_class` (để CSS tạo kiểu riêng từng trang), `topbar`, `content`, `scripts`.
-- `get_flashed_messages()` hiển thị thông báo một lần như "Đã thêm thẻ" (dùng ở phần 06).
-- `role="status"`, `aria-hidden`: thuộc tính **accessibility** giúp trình đọc màn hình.
-
-## Bước 2: CSS: `static/style.css`
-
-> **Là gì?** File CSS quyết định màu sắc, bố cục, hiệu ứng của toàn bộ app.
->
-> **Vì sao cần?** HTML chỉ có cấu trúc; thiếu CSS app vẫn chạy nhưng khó dùng. Tách CSS ra file riêng để trình bày độc lập với nội dung và trình duyệt lưu cache cho nhanh.
-
-File CSS gốc dài ~630 dòng, chủ yếu là trang trí. **Hãy copy nguyên file** `src/english_study/static/style.css`
-từ repo gốc sang, rồi đọc lướt để hiểu các kỹ thuật sau (đủ để trình bày):
-
-1. **Biến CSS** (custom properties) trong `:root`: `--ink`, `--card`, `--highlight`... Đổi màu cả app ở một chỗ.
-2. **Dark mode tự động**: `@media (prefers-color-scheme: dark) { :root { ...màu tối... } }` chỉ cần ghi đè biến.
-3. **Thang chữ** `--fs-sm ... --fs-hero` theo tỉ lệ ~1.25; `clamp()` cho chữ to co giãn theo cửa sổ.
-4. **Giấy kẻ dòng** của thẻ vẽ bằng `linear-gradient` + `repeating-linear-gradient`, không cần ảnh.
-5. **Responsive**: `@media (max-width: ...)` đổi bố cục khi cửa sổ hẹp.
-6. **Giảm chuyển động**: `@media (prefers-reduced-motion: reduce)` tắt hiệu ứng cho người nhạy cảm.
-
-Phần lật thẻ 3D sẽ giải thích kỹ ở phần 07.
-
-## Bước 3: Dữ liệu mẫu: `data/sample_words.csv`
+## Bước 1: Dữ liệu mẫu: `data/sample_words.csv`
 
 > **Là gì?** File CSV chứa danh sách từ vựng mẫu.
 >
@@ -89,7 +24,7 @@ challenge,thử thách,/ˈtʃæl.ɪndʒ/,Learning a language is a big challenge.
 
 Lưu với mã hoá **UTF-8**.
 
-## Bước 4: Nạp dữ liệu: `src/english_study/seed.py`
+## Bước 2: Nạp dữ liệu: `src/english_study/seed.py`
 
 > **Là gì?** Hàm đọc CSV thành thẻ, và hàm tạo bộ thẻ mẫu đúng một lần ở lần chạy đầu.
 >
@@ -155,7 +90,7 @@ Kỹ thuật đáng chú ý:
 - **Vấn đề:** nếu chỉ "seed khi chưa có bộ thẻ nào", người dùng xoá hết bộ thẻ thì lần mở sau bộ mẫu lại hiện ra.
   **Giải pháp:** `PRAGMA user_version` là một số nguyên SQLite lưu sẵn trong file DB. Đặt nó = 1 sau lần seed đầu → "đã khởi tạo rồi, đừng làm nữa".
 
-## Bước 5: Gọi seed trong `create_app`
+## Bước 3: Gọi seed trong `create_app`
 
 > **Là gì?** Gọi hàm tạo dữ liệu mẫu ngay khi app khởi động.
 >
@@ -174,22 +109,16 @@ Sửa khối `with app.app_context():` trong `__init__.py`:
 
 Khi chạy test (`TESTING=True`) thì không seed, để test tự kiểm soát dữ liệu.
 
-## Bước 6: Trang chủ: `routes.py`
+## Bước 4: Trang chủ: `routes.py`
 
 > **Là gì?** Route `/`: tính số thẻ, số thẻ đến hạn, số thẻ đã học của từng bộ rồi gửi sang template.
 >
 > **Vì sao cần?** Trang chủ trả lời câu hỏi quan trọng nhất của người học: "hôm nay cần ôn bao nhiêu?". Tính toán đặt ở Python (route), template chỉ hiển thị, để logic dễ đọc và dễ test.
 
-Thay nội dung `routes.py` bằng:
+Trong `routes.py`, thay stub `index` (đang `return todo("Trang chủ", "05")`) bằng hàm dưới đây.
+Import đã có sẵn từ khung, **không sửa** dòng import và các hàm khác.
 
 ```python
-from flask import Blueprint, render_template
-
-from .models import Card, Deck, utcnow
-
-bp = Blueprint("main", __name__)
-
-
 @bp.get("/")
 def index():
     now = utcnow()
@@ -211,14 +140,12 @@ def index():
 - `next(..., None)`: lấy bộ thẻ đầu tiên có thẻ đến hạn (cho nút "Bắt đầu ôn"), không có thì `None`.
 - `now` tính **một lần** rồi dùng lại, để mọi con số nhất quán trong cùng một request.
 
-## Bước 7: Template tạm: `templates/index.html`
+## Bước 5: Template: `templates/index.html`
 
-> **Là gì?** Template HTML hiển thị trang chủ (bản rút gọn).
+> **Là gì?** Template HTML hiển thị trang chủ: lời chào theo tình trạng ôn, danh sách bộ thẻ kèm tiến độ và các nút.
 >
-> **Vì sao cần?** Cần thấy kết quả của route trong trình duyệt. Dùng bản rút gọn vì các trang ôn/quiz/quản lý chưa có; link tới trang chưa tồn tại sẽ làm Flask báo lỗi.
-
-Bản tạm thời, **chưa có nút** dẫn tới trang ôn/quiz/quản lý (vì các route đó chưa tồn tại, `url_for` sẽ báo lỗi `BuildError`).
-Bản đầy đủ ở cuối phần 08.
+> **Vì sao cần?** Cần thấy kết quả của route trong trình duyệt. Nhờ stub ở phần 04b, các nút "Ôn thẻ", "Làm quiz", "Tạo bộ thẻ"
+> đã dùng được `url_for` ngay, nên viết luôn bản đầy đủ. Bấm vào sẽ ra trang tạm cho tới khi phần 06, 07, 08 được gộp.
 
 ```html
 {% extends "base.html" %}
@@ -227,34 +154,66 @@ Bản đầy đủ ở cuối phần 08.
 <section class="today">
   {% if total_due %}
     <h1>Hôm nay cần ôn {{ total_due }} thẻ</h1>
-  {% else %}
+    <p class="lead">Ôn đúng lúc sắp quên giúp nhớ từ lâu hơn. Mỗi lượt chỉ mất vài phút.</p>
+    <a class="btn btn-ink btn-lg" href="{{ url_for('main.study', deck_id=first_due.id) }}">Bắt đầu ôn</a>
+  {% elif decks %}
     <h1>Bạn đã ôn xong hôm nay</h1>
+    <p class="lead">Không còn thẻ nào đến hạn. Làm một bài quiz hoặc thêm từ mới nếu muốn luyện thêm.</p>
+  {% else %}
+    <h1>Bắt đầu bằng một bộ thẻ</h1>
+    <p class="lead">Gom những từ bạn muốn nhớ vào một bộ thẻ. App sẽ nhắc bạn ôn đúng lúc.</p>
+    <a class="btn btn-ink btn-lg" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
   {% endif %}
 </section>
 
-<section class="decks">
-  <h2 class="section-title">Bộ thẻ</h2>
+<section class="decks" aria-labelledby="decks-heading">
+  <div class="decks-head">
+    <h2 id="decks-heading" class="section-title">Bộ thẻ</h2>
+    <a class="btn" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
+  </div>
   {% for d in decks %}
     {% set pct = (100 * d.learned / d.total) | round | int if d.total else 0 %}
     <article class="deck">
       <div class="deck-info">
-        <h3 class="deck-name">{{ d.deck.name }}</h3>
+        <h3 class="deck-name"><a href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">{{ d.deck.name }}</a></h3>
         {% if d.deck.description %}<p class="deck-desc">{{ d.deck.description }}</p>{% endif %}
         <div class="deck-progress">
-          <div class="meter"><span style="width: {{ pct }}%"></span></div>
+          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ d.total }}"
+               aria-valuenow="{{ d.learned }}" aria-label="Đã học">
+            <span style="width: {{ pct }}%"></span>
+          </div>
           <span class="deck-count">Đã học {{ d.learned }}/{{ d.total }} từ</span>
         </div>
       </div>
-      <div class="deck-due"><span class="highlight">{{ d.due }} thẻ cần ôn</span></div>
+      <div class="deck-due">
+        {% if not d.total %}
+          <span class="quiet">Chưa có thẻ</span>
+        {% elif d.due %}
+          <span class="highlight">{{ d.due }} thẻ cần ôn</span>
+        {% else %}
+          <span class="quiet">Không có thẻ đến hạn</span>
+        {% endif %}
+      </div>
+      <div class="deck-actions">
+        {% if d.total %}
+          <a class="btn {{ 'btn-ink' if d.due else '' }}" href="{{ url_for('main.study', deck_id=d.deck.id) }}">Ôn thẻ</a>
+          <a class="btn" href="{{ url_for('main.quiz', deck_id=d.deck.id) }}">Làm quiz</a>
+        {% else %}
+          <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">Thêm thẻ</a>
+        {% endif %}
+      </div>
     </article>
   {% else %}
-    <p class="empty">Chưa có bộ thẻ nào.</p>
+    <p class="empty">Chưa có bộ thẻ nào. Tạo một bộ, ví dụ theo chủ đề hoặc theo giáo trình bạn đang học, rồi thêm từ vào.</p>
   {% endfor %}
 </section>
 {% endblock %}
 ```
 
-`{% for %}...{% else %}` của Jinja: nhánh `else` chạy khi danh sách rỗng.
+- `{% for %}...{% else %}` của Jinja: nhánh `else` chạy khi danh sách rỗng.
+- Trang chủ có **3 trạng thái**: có thẻ cần ôn / đã ôn xong / chưa có bộ thẻ nào. Thiết kế "trạng thái rỗng" (empty state)
+  tốt giúp người mới biết phải làm gì.
+- `role="progressbar"` + `aria-valuenow`: trình đọc màn hình đọc được thanh tiến độ.
 
 ## ✅ Kiểm tra
 
@@ -263,6 +222,10 @@ uv run english-study --debug
 ```
 
 Thấy "Hôm nay cần ôn 20 thẻ" và bộ "Từ vựng cơ bản". Tắt rồi chạy lại: **không** bị thêm bộ thứ hai.
+Bấm "Bắt đầu ôn", "Làm quiz" hay tên bộ thẻ: ra trang tạm "đang được làm ở phần 0x" (mã 501). Đó là đúng, vì các phần đó đang do người khác làm.
+
+> Nếu bạn đã chạy lệnh tạo "dữ liệu thử" ở phần 04b trước đó, database đã có bộ thẻ nên seed sẽ **không** tạo bộ mẫu
+> (xem giải thích `PRAGMA user_version` ở bước 2). Muốn thấy bộ mẫu, xoá file database rồi chạy lại.
 
 Xem database thật (macOS):
 
@@ -271,11 +234,11 @@ sqlite3 ~/Library/Application\ Support/EnglishStudy/english_study.db "PRAGMA use
 ```
 
 ```bash
-git add . && git commit -m "Phần 05: layout, seed, trang chủ"
+git add . && git commit -m "Phần 05: seed, trang chủ"
 ```
 
 ## 💬 Câu hỏi tự kiểm tra
 
-- `{% extends %}` giúp tránh lặp code thế nào?
-- Vì sao `{{ }}` tự escape HTML lại quan trọng?
 - `PRAGMA user_version` giải quyết vấn đề gì?
+- Vì sao tính số liệu trong route thay vì trong template?
+- Trang chủ có những trạng thái nào, và vì sao cần thiết kế trạng thái rỗng?

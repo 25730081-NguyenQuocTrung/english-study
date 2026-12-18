@@ -2,6 +2,11 @@
 
 **Mục tiêu:** mỗi bộ thẻ có quiz 10 câu, mỗi câu 4 đáp án nghĩa; hiện từng câu một, báo đúng/sai ngay, cuối cùng chấm điểm.
 
+> **Làm song song:** phần này làm được cùng lúc với 05, 06, 07, sau khi phần [04b](04b-khung-song-song.md) đã có trên `main`.
+> Phần này tạo `quiz.py`, `tests/test_quiz.py`, `templates/quiz.html`, `quiz_result.html`; trong `routes.py` chỉ thêm
+> một dòng import và thay thân hàm `quiz`, `grade_quiz`. Bước 1–2 là Python thuần, làm được ngay cả khi chưa có khung.
+> Để thử trên trình duyệt, hãy tạo **dữ liệu thử** theo bước 8 của phần 04b.
+
 ## Bước 1: Logic sinh câu hỏi: `src/english_study/quiz.py`
 
 > **Là gì?** Hàm sinh danh sách câu hỏi trắc nghiệm từ các thẻ của một bộ.
@@ -92,12 +97,15 @@ uv run pytest tests/test_quiz.py -v
 >
 > **Vì sao cần?** Nối hàm sinh câu hỏi với dữ liệu thật. Chấm điểm ở server dựa vào DB, vì dữ liệu từ trình duyệt có thể bị sửa.
 
-Thêm import `from .quiz import build_quiz` rồi thêm cuối file:
+Thêm **một dòng** import ngay dưới dòng `from .placeholder import todo` (giữ thứ tự chữ cái để `ruff` không báo lỗi):
 
 ```python
-# ---------- Quiz ----------
+from .quiz import build_quiz
+```
 
+Trong mục `# ---------- Quiz ----------` cuối file, thay 2 stub `quiz` và `grade_quiz` (đang `return todo("Quiz", "08")`) bằng:
 
+```python
 @bp.get("/decks/<int:deck_id>/quiz")
 def quiz(deck_id: int):
     deck = db.get_or_404(Deck, deck_id)
@@ -313,89 +321,18 @@ Kỹ thuật JS:
 
 > Trang kết quả trả về trực tiếp từ POST (không redirect) vì nó **không thay đổi dữ liệu**; F5 chỉ chấm lại cùng bài.
 
-## Bước 6: Hoàn thiện các nút còn thiếu
-
-> **Là gì?** Thay các chỗ `TODO` bằng nút thật, và đưa trang chủ về bản đầy đủ.
->
-> **Vì sao cần?** Giờ mọi route đã có nên có thể liên kết tất cả các trang với nhau, hoàn thiện luồng sử dụng.
-
-1. `deck.html`: thay `{# TODO phần 08: nút Làm quiz #}` bằng
-   `<a class="btn" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz</a>`
-2. `study.html`: thay `{# TODO phần 08 ... #}` bằng
-   `<a class="btn btn-ink" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz bộ này</a>`
-3. `index.html`: giờ mọi route đã có, thay bằng **bản đầy đủ**:
-
-```html
-{% extends "base.html" %}
-{% block body_class %}home{% endblock %}
-{% block content %}
-<section class="today">
-  {% if total_due %}
-    <h1>Hôm nay cần ôn {{ total_due }} thẻ</h1>
-    <p class="lead">Ôn đúng lúc sắp quên giúp nhớ từ lâu hơn. Mỗi lượt chỉ mất vài phút.</p>
-    <a class="btn btn-ink btn-lg" href="{{ url_for('main.study', deck_id=first_due.id) }}">Bắt đầu ôn</a>
-  {% elif decks %}
-    <h1>Bạn đã ôn xong hôm nay</h1>
-    <p class="lead">Không còn thẻ nào đến hạn. Làm một bài quiz hoặc thêm từ mới nếu muốn luyện thêm.</p>
-  {% else %}
-    <h1>Bắt đầu bằng một bộ thẻ</h1>
-    <p class="lead">Gom những từ bạn muốn nhớ vào một bộ thẻ. App sẽ nhắc bạn ôn đúng lúc.</p>
-    <a class="btn btn-ink btn-lg" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
-  {% endif %}
-</section>
-
-<section class="decks" aria-labelledby="decks-heading">
-  <div class="decks-head">
-    <h2 id="decks-heading" class="section-title">Bộ thẻ</h2>
-    <a class="btn" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
-  </div>
-  {% for d in decks %}
-    {% set pct = (100 * d.learned / d.total) | round | int if d.total else 0 %}
-    <article class="deck">
-      <div class="deck-info">
-        <h3 class="deck-name"><a href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">{{ d.deck.name }}</a></h3>
-        {% if d.deck.description %}<p class="deck-desc">{{ d.deck.description }}</p>{% endif %}
-        <div class="deck-progress">
-          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ d.total }}"
-               aria-valuenow="{{ d.learned }}" aria-label="Đã học">
-            <span style="width: {{ pct }}%"></span>
-          </div>
-          <span class="deck-count">Đã học {{ d.learned }}/{{ d.total }} từ</span>
-        </div>
-      </div>
-      <div class="deck-due">
-        {% if not d.total %}
-          <span class="quiet">Chưa có thẻ</span>
-        {% elif d.due %}
-          <span class="highlight">{{ d.due }} thẻ cần ôn</span>
-        {% else %}
-          <span class="quiet">Không có thẻ đến hạn</span>
-        {% endif %}
-      </div>
-      <div class="deck-actions">
-        {% if d.total %}
-          <a class="btn {{ 'btn-ink' if d.due else '' }}" href="{{ url_for('main.study', deck_id=d.deck.id) }}">Ôn thẻ</a>
-          <a class="btn" href="{{ url_for('main.quiz', deck_id=d.deck.id) }}">Làm quiz</a>
-        {% else %}
-          <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">Thêm thẻ</a>
-        {% endif %}
-      </div>
-    </article>
-  {% else %}
-    <p class="empty">Chưa có bộ thẻ nào. Tạo một bộ, ví dụ theo chủ đề hoặc theo giáo trình bạn đang học, rồi thêm từ vào.</p>
-  {% endfor %}
-</section>
-{% endblock %}
-```
-
-Trang chủ có **3 trạng thái**: có thẻ cần ôn / đã ôn xong / chưa có bộ thẻ nào. Thiết kế "trạng thái rỗng" (empty state) tốt giúp người mới biết phải làm gì.
+Nút "Ôn thẻ bộ này" trỏ tới `main.study` của phần 07: dùng được ngay nhờ stub, bấm vào ra trang tạm cho tới khi gộp.
 
 ## ✅ Kiểm tra
 
-1. Làm quiz bộ mẫu bằng phím 1–4 và Enter; câu sai hiện đáp án đúng.
-2. Trang kết quả hiện điểm và danh sách đáp án.
-3. Tạo bộ thẻ chỉ 1 từ → "chưa đủ từ để tạo quiz".
-4. Trang chủ đủ 3 trạng thái (thử xoá hết bộ thẻ để thấy trạng thái thứ 3).
+Mở thẳng `http://127.0.0.1:5000/decks/<id>/quiz`, với `<id>` là id bộ "dữ liệu thử" in ra ở phần 04b.
+
+1. `uv run pytest tests/test_quiz.py -v`: 2 test xanh.
+2. Làm quiz bằng phím 1–4 và Enter; câu sai hiện đáp án đúng. Bộ 5 thẻ → quiz 5 câu.
+3. Trang kết quả hiện điểm và danh sách đáp án.
+4. Mở `/decks/9999/quiz` → 404.
+
+Trường hợp "bộ chỉ có 1 từ → chưa đủ từ để tạo quiz" cần form của phần 06 để tạo bộ nhỏ, nên để dành tới phần 08b.
 
 ```bash
 git add . && git commit -m "Phần 08: quiz trắc nghiệm"

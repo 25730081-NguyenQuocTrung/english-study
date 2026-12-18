@@ -2,6 +2,10 @@
 
 **Mục tiêu:** tạo/sửa/xoá bộ thẻ, thêm/sửa/xoá/đặt lại thẻ, có kiểm tra dữ liệu và thông báo lỗi rõ ràng.
 
+> **Làm song song:** phần này làm được cùng lúc với 05, 07, 08, sau khi phần [04b](04b-khung-song-song.md) đã có trên `main`.
+> Khung đã có sẵn filter `humanize` và đã đăng ký blueprint `manage`. Phần này **thay toàn bộ** `manage.py`
+> và tạo các template quản lý; không sửa `routes.py`, `__init__.py` hay `index.html`.
+
 ## Kiến thức trước khi làm
 
 - **CRUD** = Create, Read, Update, Delete.
@@ -23,27 +27,14 @@ Bảng route của phần này:
 | POST | `/cards/<id>/reset` | `reset_card` | Học lại thẻ từ đầu |
 | POST | `/cards/<id>/delete` | `delete_card` | Xoá thẻ |
 
-## Bước 1: Filter `humanize` cho template
-
-> **Là gì?** Filter Jinja tự viết, đổi khoảng thời gian thành chữ dễ đọc như "6 ngày".
->
-> **Vì sao cần?** Template không gọi được hàm Python tuỳ ý. Đăng ký thành filter để mọi template dùng được, và dùng lại `humanize()` đã viết, đã test ở phần 04 thay vì viết lại.
-
-Trang quản lý cần hiện "ôn sau 6 ngày". Thêm vào `routes.py` (sau dòng `bp = Blueprint(...)`), và thêm `from . import srs` ở đầu file:
-
-```python
-@bp.app_template_filter("humanize")
-def humanize_filter(delta):
-    return srs.humanize(delta)
-```
-
-`app_template_filter` đăng ký filter cho **mọi** template của app, dùng như `{{ (card.due - now) | humanize }}`.
-
-## Bước 2: `src/english_study/manage.py`
+## Bước 1: `src/english_study/manage.py`
 
 > **Là gì?** Blueprint `manage` chứa toàn bộ route tạo/sửa/xoá bộ thẻ và thẻ, cùng các hàm kiểm tra dữ liệu nhập.
 >
 > **Vì sao cần?** Không có phần này người dùng chỉ học được bộ mẫu. Dữ liệu từ form có thể trống, quá dài, trùng; phải kiểm tra ở server trước khi lưu, vì kiểm tra ở trình duyệt có thể bị bỏ qua. Tách khỏi `routes.py` để mỗi file một nhiệm vụ: học và quản lý.
+
+Thay **toàn bộ** file khung (các stub `todo(...)`) bằng nội dung dưới đây. Tên hàm giữ nguyên như stub,
+vì các phần khác đang gọi `url_for('manage.deck', ...)`, `url_for('manage.new_deck')`.
 
 ```python
 """Creating, editing and deleting decks and cards."""
@@ -227,21 +218,7 @@ Những điểm then chốt:
 10. **Xoá bộ thẻ**: xoá thẻ bằng một câu `DELETE` trước (do `lazy="dynamic"` nên cascade của ORM không tự áp dụng cho bulk), rồi xoá bộ.
 11. `+ "#add-card"`: redirect về đúng vị trí form để thêm liên tục.
 
-## Bước 3: Đăng ký blueprint trong `__init__.py`
-
-> **Là gì?** Khai báo blueprint mới với app.
->
-> **Vì sao cần?** Blueprint chỉ là nhóm route nằm im; chưa đăng ký thì Flask không biết các URL `/decks/...` tồn tại và trả về 404.
-
-```python
-    from .manage import bp as manage_bp
-    from .routes import bp
-
-    app.register_blueprint(bp)
-    app.register_blueprint(manage_bp)
-```
-
-## Bước 4: Macro form dùng chung: `templates/_forms.html`
+## Bước 2: Macro form dùng chung: `templates/_forms.html`
 
 > **Là gì?** Macro Jinja sinh HTML cho một ô nhập: nhãn, ô nhập, thông báo lỗi.
 >
@@ -298,7 +275,7 @@ Macro Jinja giống **hàm** sinh HTML: viết một lần, dùng ở nhiều fo
 - `autofocus` vào ô **bị lỗi đầu tiên**.
 - `maxlength` ở HTML chỉ là tiện ích; server vẫn kiểm tra lại (không tin trình duyệt).
 
-## Bước 5: Các template quản lý
+## Bước 3: Các template quản lý
 
 > **Là gì?** Các trang giao diện: form bộ thẻ, trang bộ thẻ (thêm thẻ + danh sách), trang xác nhận xoá, form sửa thẻ.
 >
@@ -354,7 +331,7 @@ Macro Jinja giống **hàm** sinh HTML: viết một lần, dùng ở nhiều fo
 {% endblock %}
 ```
 
-`templates/deck.html`: **tạm thời bỏ** khối nút "Ôn thẻ / Làm quiz" (thêm ở phần 07, 08):
+`templates/deck.html` (trang chính của một bộ thẻ):
 
 ```html
 {% extends "base.html" %}
@@ -372,7 +349,12 @@ Macro Jinja giống **hàm** sinh HTML: viết một lần, dùng ở nhiều fo
       <a href="{{ url_for('manage.delete_deck', deck_id=deck.id) }}" class="danger-link">Xoá bộ thẻ</a>
     </p>
   </div>
-  {# TODO phần 07-08: nút Ôn thẻ / Làm quiz đặt ở đây #}
+  {% if cards %}
+    <div class="deck-actions">
+      <a class="btn btn-ink" href="{{ url_for('main.study', deck_id=deck.id) }}">Ôn thẻ</a>
+      <a class="btn" href="{{ url_for('main.quiz', deck_id=deck.id) }}">Làm quiz</a>
+    </div>
+  {% endif %}
 </section>
 
 <form method="post" action="{{ url_for('manage.add_card', deck_id=deck.id) }}"
@@ -421,7 +403,7 @@ Macro Jinja giống **hàm** sinh HTML: viết một lần, dùng ở nhiều fo
 {% endblock %}
 ```
 
-- `{# ... #}` là comment Jinja (không xuất ra HTML).
+- Nút "Ôn thẻ", "Làm quiz" trỏ tới `main.study`, `main.quiz` của phần 07, 08. Nhờ stub ở 04b, `url_for` chạy được ngay; bấm vào thì ra trang tạm cho tới khi gộp.
 - JS: trong ô ví dụ (textarea) Enter thường xuống dòng; ở đây Enter = gửi form, Shift+Enter = xuống dòng.
   `e.isComposing` tránh gửi nhầm khi đang gõ **tiếng Việt bằng bộ gõ** (Unikey/Telex). `requestSubmit()` gửi form như bấm nút thật.
 
@@ -472,29 +454,15 @@ Macro Jinja giống **hàm** sinh HTML: viết một lần, dùng ở nhiều fo
 
 `<details>/<summary>`: khối thu gọn có sẵn của HTML, giấu nút xoá để tránh bấm nhầm, không cần JS.
 
-## Bước 6: Thêm link vào trang chủ
-
-> **Là gì?** Thêm đường dẫn từ trang chủ sang trang quản lý.
->
-> **Vì sao cần?** Trang đã có nhưng người dùng không có cách nào tới đó ngoài gõ URL. Giờ route `manage` đã tồn tại nên `url_for` không còn báo lỗi.
-
-Trong `index.html` tạm, đổi tên bộ thẻ thành link và thêm nút tạo bộ:
-
-```html
-<h3 class="deck-name"><a href="{{ url_for('manage.deck', deck_id=d.deck.id) }}">{{ d.deck.name }}</a></h3>
-```
-
-```html
-<a class="btn" href="{{ url_for('manage.new_deck') }}">Tạo bộ thẻ</a>
-```
-
 ## ✅ Kiểm tra (bằng tay)
 
+Trang chủ trên nhánh này vẫn là trang tạm (phần 05 làm), nên mở thẳng http://127.0.0.1:5000/decks/new.
+
 1. Tạo bộ thẻ tên trống → lỗi "Nhập tên bộ thẻ."
-2. Tạo bộ "từ vựng CƠ BẢN" → lỗi trùng tên (không phân biệt hoa thường).
-3. Thêm thẻ "Abandon" vào bộ mẫu → lỗi đã có; chữ đã gõ vẫn còn trong ô.
+2. Tạo bộ "IELTS Writing", rồi tạo thêm bộ "ielts WRITING" → lỗi trùng tên (không phân biệt hoa thường).
+3. Thêm thẻ "abandon", rồi thêm "Abandon" lần nữa → lỗi đã có; chữ đã gõ vẫn còn trong ô.
 4. Thêm thẻ mới → thông báo xanh, thẻ hiện ở đầu danh sách. Nhấn F5 → không bị thêm lần nữa (nhờ PRG).
-5. Sửa thẻ, xoá thẻ, xoá bộ thẻ (qua trang xác nhận).
+5. Sửa thẻ, xoá thẻ, xoá bộ thẻ (qua trang xác nhận). Xoá xong thì về trang chủ tạm: đúng như mong đợi.
 6. Mở `/decks/9999` → 404.
 
 ```bash
