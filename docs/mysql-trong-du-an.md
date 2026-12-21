@@ -42,6 +42,7 @@ Hai database độc lập, không tự đồng bộ với nhau.
 | `__init__.py` | Khởi tạo kết nối, bật `pool_pre_ping`, gọi `create_all()` để tạo bảng |
 | `models.py` | Định nghĩa bảng, kiểu cột và collation |
 | `seed.py` | Tạo bộ mẫu một lần, ghi dấu vào `app_meta` |
+| `setup_mysql.py` | Tạo 2 database, user của app và file `.env` (chạy tay, một lần mỗi máy) |
 | `copy_data.py` | Chép dữ liệu từ SQLite sang (chạy tay, một lần) |
 | `routes.py`, `manage.py` | Không đổi |
 | `srs.py`, `quiz.py` | Không đổi, không biết database tồn tại |
