@@ -28,6 +28,12 @@ Bộ hướng dẫn này giúp bạn **tự gõ lại** toàn bộ ứng dụng 
 | [08b](08b-tich-hop.md) | Tích hợp phần 05–08 | git merge, gỡ conflict, dọn stub, kiểm tra luồng xuyên phần |
 | [09](09-kiem-thu.md) | Kiểm thử & chất lượng code | pytest fixture, test client, DB in-memory, ruff |
 | [10](10-on-tap-thuyet-trinh.md) | Ôn tập & chuẩn bị thuyết trình | Tóm tắt kiến thức, câu hỏi thầy hay hỏi |
+| [11](11-mysql-phan-cong.md) | Chuyển sang MySQL: cài đặt và phân công (tuỳ chọn) | Client – server, user và quyền, biến môi trường |
+| [11a](11a-mysql-ket-noi.md) | MySQL: kết nối (TV1) | URL kết nối, connection pool |
+| [11b](11b-mysql-model-seed.md) | MySQL: model và seed (TV2) | Collation, `DATETIME(6)`, thay `PRAGMA user_version` của phần 05 |
+| [11c](11c-mysql-chuyen-du-lieu.md) | MySQL: chuyển dữ liệu (TV3) | Engine, transaction, khoá ngoại |
+| [11d](11d-mysql-kiem-thu.md) | MySQL: kiểm thử (TV4) | Một bộ test cho hai database |
+| [11e](11e-mysql-tich-hop.md) | MySQL: tích hợp (cả nhóm) | Gộp nhánh, chép dữ liệu, sao lưu |
 
 ## Làm song song theo nhóm
 
