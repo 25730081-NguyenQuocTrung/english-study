@@ -155,7 +155,7 @@ Chạy trên MySQL:
 uv run --env-file .env pytest
 ```
 
-> **Trên nhánh của bạn sẽ có test đỏ, và đó là điều tốt.** Dự kiến gồm test micro giây, test số thực và `test_sample_deck_is_seeded_only_once` (còn dùng `PRAGMA`); vài test khác so sánh `due` cũng có thể đỏ. Chúng chứng minh bộ test bắt được lỗi. Sau khi gộp phần 11b, tất cả phải xanh.
+> **Trên nhánh của bạn sẽ có test đỏ, và đó là điều tốt.** Khoảng 4–5 test: micro giây, số thực, `test_sample_deck_is_seeded_only_once` (còn dùng `PRAGMA`), `test_edit_card_keeps_review_progress` và `test_reset_card` (so sánh `due`; test này lúc đỏ lúc xanh tuỳ giây được làm tròn lên hay xuống). Chúng chứng minh bộ test bắt được lỗi. Sau khi gộp phần 11b, tất cả phải xanh.
 > Nếu **mọi** test đều lỗi thì là lỗi kết nối: xem bảng "Lỗi thường gặp" ở phần 11.
 
 ```bash

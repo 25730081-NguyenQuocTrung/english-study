@@ -2,7 +2,6 @@
 
 Tài liệu này giải thích app dùng MySQL ở đâu, dữ liệu đi qua những tầng nào và vì sao thiết kế như vậy.
 
-> **Trạng thái:** tài liệu mô tả app **sau khi hoàn thành phần 11**. Trước đó code trên `main` chỉ dùng SQLite.
 > Khái niệm nền: [mysql-tong-quan.md](mysql-tong-quan.md). Các bước thực hiện: [huong-dan/11-mysql-phan-cong.md](huong-dan/11-mysql-phan-cong.md).
 
 ## 1. Bức tranh chung

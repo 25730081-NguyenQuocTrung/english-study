@@ -1,4 +1,4 @@
-"""English Study: flashcard + quiz web app (Flask + SQLite)."""
+"""English Study: flashcard + quiz web app (Flask + SQLite or MySQL)."""
 
 from flask import Flask
 
@@ -11,6 +11,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_mapping(
         SECRET_KEY="dev-local-only",
         SQLALCHEMY_DATABASE_URI=default_database_uri(),
+        # MySQL closes idle connections; check each one before reusing it.
+        SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
     )
     if test_config:
         app.config.update(test_config)

@@ -8,3 +8,4 @@ dist/
 *.spec
 *.db
 .DS_Store
+.env

@@ -3,6 +3,7 @@
 **Mục tiêu:** app chạy được với **MySQL**, nhưng vẫn giữ SQLite làm mặc định. 4 thành viên làm song song, mỗi người một nhánh, không ai sửa file của người khác.
 
 > **Đọc trước:** [MySQL là gì](../mysql-tong-quan.md) và [MySQL trong dự án này](../mysql-trong-du-an.md).
+> **Code hoàn chỉnh** của phần này đã có trong repo gốc. Tự gõ lại trong repo của nhóm, khi bí thì so sánh.
 > **Điều kiện:** đã xong phần 01–09, `uv run pytest` đang xanh trên `main`.
 
 ## Lộ trình

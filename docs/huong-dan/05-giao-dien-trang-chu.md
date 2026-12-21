@@ -6,6 +6,8 @@
 > `base.html`, `style.css` và cú pháp Jinja2 đã có ở phần 04b. Theo bảng sở hữu của 04b, phần này chỉ sửa
 > `seed.py`, `data/sample_words.csv`, `templates/index.html`, khối seed trong `__init__.py` và thân hàm `index` trong `routes.py`.
 
+> **Lưu ý:** phần này dùng `PRAGMA user_version`, chỉ có ở SQLite. Repo gốc hiện dùng bảng `app_meta` để chạy được cả MySQL, xem [phần 11b](11b-mysql-model-seed.md).
+
 ## Bước 1: Dữ liệu mẫu: `data/sample_words.csv`
 
 > **Là gì?** File CSV chứa danh sách từ vựng mẫu.

@@ -2,7 +2,7 @@
 
 Ứng dụng web học tiếng Anh bằng **flashcard** (lặp lại ngắt quãng SM-2) và **quiz trắc nghiệm**.
 
-Kiến trúc: Flask render giao diện HTML, mở bằng trình duyệt. Dữ liệu lưu trong SQLite trên máy.
+Kiến trúc: Flask render giao diện HTML, mở bằng trình duyệt. Dữ liệu lưu trong SQLite trên máy (mặc định) hoặc MySQL.
 
 ## Cài đặt
 
@@ -38,18 +38,31 @@ Lần chạy đầu tiên sẽ tạo bộ thẻ mẫu "Từ vựng cơ bản" (2
 
 Đặt biến môi trường `ENGLISH_STUDY_DB=/đường/dẫn/khác.db` để dùng file khác.
 
+### Dùng MySQL (tuỳ chọn)
+
+Cài MySQL 8.4 và tạo database theo [phần 11](docs/huong-dan/11-mysql-phan-cong.md), chép `.env.example` thành `.env`, điền mật khẩu rồi chạy:
+
+```bash
+uv run --env-file .env python -m english_study.copy_data   # chép dữ liệu SQLite cũ, làm trước khi mở app lần đầu
+uv run --env-file .env english-study                       # chạy app với MySQL
+uv run --env-file .env pytest                              # chạy test trên MySQL
+```
+
+Không có `--env-file .env` thì app và test dùng SQLite. Xem thêm [MySQL trong dự án](docs/mysql-trong-du-an.md).
+
 ## Cấu trúc
 
 ```
 src/english_study/
   __init__.py      create_app(): khởi tạo Flask, DB, seed dữ liệu mẫu
-  config.py        đường dẫn dữ liệu theo từng OS
+  config.py        chọn SQLite (đường dẫn theo OS) hoặc MySQL (DATABASE_URL)
   models.py        Deck, Card (kèm trạng thái ôn tập)
   srs.py           thuật toán SM-2 (không phụ thuộc Flask, dễ test)
   quiz.py          sinh câu hỏi trắc nghiệm
   routes.py        các trang: danh sách bộ thẻ, học flashcard, quiz
   manage.py        tạo/sửa/xoá bộ thẻ và thẻ
   seed.py          import CSV, bộ thẻ mẫu
+  copy_data.py     chép dữ liệu từ SQLite sang MySQL
   server.py        entry point, chạy server web
   data/            sample_words.csv
   templates/ static/
