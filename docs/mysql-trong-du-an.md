@@ -2,7 +2,6 @@
 
 Tài liệu này giải thích app dùng MySQL ở đâu, dữ liệu đi qua những tầng nào và vì sao thiết kế như vậy.
 
-> **Trạng thái:** tài liệu mô tả app **sau khi hoàn thành phần 11**. Trước đó code trên `main` chỉ dùng SQLite.
 > Khái niệm nền: [mysql-tong-quan.md](mysql-tong-quan.md). Các bước thực hiện: [huong-dan/11-mysql-phan-cong.md](huong-dan/11-mysql-phan-cong.md).
 
 ## 1. Bức tranh chung
@@ -43,6 +42,7 @@ Hai database độc lập, không tự đồng bộ với nhau.
 | `__init__.py` | Khởi tạo kết nối, bật `pool_pre_ping`, gọi `create_all()` để tạo bảng |
 | `models.py` | Định nghĩa bảng, kiểu cột và collation |
 | `seed.py` | Tạo bộ mẫu một lần, ghi dấu vào `app_meta` |
+| `setup_mysql.py` | Tạo 2 database, user của app và file `.env` (chạy tay, một lần mỗi máy) |
 | `copy_data.py` | Chép dữ liệu từ SQLite sang (chạy tay, một lần) |
 | `routes.py`, `manage.py` | Không đổi |
 | `srs.py`, `quiz.py` | Không đổi, không biết database tồn tại |

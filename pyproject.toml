@@ -5,9 +5,11 @@ description = "Ứng dụng web flashcard và quiz học tiếng Anh"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "cryptography>=51.0.1",
     "flask>=3.0",
     "flask-sqlalchemy>=3.1",
     "platformdirs>=4.0",
+    "pymysql>=1.2.4",
 ]
 
 [project.scripts]

@@ -3,6 +3,7 @@
 **Mục tiêu:** app chạy được với **MySQL**, nhưng vẫn giữ SQLite làm mặc định. 4 thành viên làm song song, mỗi người một nhánh, không ai sửa file của người khác.
 
 > **Đọc trước:** [MySQL là gì](../mysql-tong-quan.md) và [MySQL trong dự án này](../mysql-trong-du-an.md).
+> **Code hoàn chỉnh** của phần này đã có trong repo gốc. Tự gõ lại trong repo của nhóm, khi bí thì so sánh.
 > **Điều kiện:** đã xong phần 01–09, `uv run pytest` đang xanh trên `main`.
 
 ## Lộ trình
@@ -65,15 +66,48 @@ brew services start mysql@8.4
 - `brew services start` bật MySQL và cho nó tự chạy mỗi lần đăng nhập máy. Tắt bằng `brew services stop mysql@8.4`.
 - Lúc mới cài, `root` **chưa có mật khẩu**.
 
+Đợi vài giây rồi kiểm tra, phải thấy `8.4.x`:
+
+```bash
+mysql -u root -e "SELECT VERSION();"
+```
+
 ### Windows
 
-1. Tải bản **MySQL Community Server 8.4 (MSI)** tại <https://dev.mysql.com/downloads/mysql/> và cài.
-2. Trong **MySQL Configurator**: giữ cổng `3306`, đặt mật khẩu cho `root` và **ghi nhớ nó**, chọn chạy như Windows Service.
-3. Mở **MySQL 8.4 Command Line Client** từ Start Menu, nhập mật khẩu `root`.
+1. Mở <https://dev.mysql.com/downloads/mysql/>, chọn phiên bản **8.4.x LTS**, hệ điều hành **Microsoft Windows**, rồi tải file **MSI Installer**.
+   Trang có thể mời đăng nhập; bấm **No thanks, just start my download** để bỏ qua.
+2. Chạy file vừa tải, chọn kiểu cài **Typical**. Cài xong, để **MySQL Configurator** tự mở.
+3. Trong MySQL Configurator, giữ các giá trị mặc định và chú ý:
+   - **Port**: `3306`.
+   - **Root password**: đặt mật khẩu cho `root` và **ghi nhớ nó**.
+   - **Windows Service**: bật, để MySQL tự chạy cùng Windows.
+   - Bấm **Execute** và đợi mọi mục hoàn thành.
+4. Thêm lệnh `mysql` vào `PATH`: mở Start Menu, tìm **Edit the system environment variables** → **Environment Variables** →
+   chọn `Path` ở phần *User variables* → **Edit** → **New**, dán đường dẫn sau rồi bấm OK:
+
+   ```
+   C:\Program Files\MySQL\MySQL Server 8.4\bin
+   ```
+
+5. Mở cửa sổ **PowerShell mới** rồi kiểm tra. Nhập mật khẩu `root`, phải thấy `8.4.x`:
+
+   ```powershell
+   mysql -u root -p -e "SELECT VERSION();"
+   ```
+
+### Cách nhanh: dùng script
+
+Repo gốc có script làm thay phần "Tạo database và user" bên dưới và phần tạo `.env` ở bước 3:
+
+```bash
+uv run python -m english_study.setup_mysql
+```
+
+Nếu tự gõ lại trong repo riêng thì chưa có script này, hãy làm thủ công như sau. Làm tay một lần cũng giúp hiểu script đang làm gì.
 
 ### Tạo database và user (cả hai hệ điều hành)
 
-macOS vào bằng `mysql -u root`; Windows dùng cửa sổ vừa mở. Nhập từng lệnh, **đổi mật khẩu** thành của bạn:
+Đăng nhập bằng `mysql -u root` (macOS, `root` chưa có mật khẩu) hoặc `mysql -u root -p` (Windows, hoặc `root` đã có mật khẩu). Nhập từng lệnh, **đổi mật khẩu** thành của bạn:
 
 ```sql
 CREATE DATABASE english_study CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;
@@ -93,7 +127,7 @@ GRANT ALL PRIVILEGES ON english_study_test.* TO 'english_study'@'localhost';
 mysql -u english_study -p -e "SELECT VERSION(); SHOW DATABASES;"
 ```
 
-Thấy phiên bản `8.4.x` cùng 2 database vừa tạo là được. (Trên Windows, nếu báo không tìm thấy lệnh `mysql`, gõ hai câu SQL đó trong Command Line Client.)
+Thấy phiên bản `8.4.x` cùng 2 database vừa tạo là được.
 
 ## Bước 2: Khung chung (TV1 làm, đẩy lên `main` trước)
 
@@ -134,7 +168,7 @@ cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 git switch -c phan-11a-ket-noi    # đổi theo tên nhánh của bạn
 ```
 
-Mở `.env`, thay `mat_khau_cua_ban` bằng mật khẩu thật. File `.env` chứa mật khẩu nên **không bao giờ commit**; `git status` không được liệt kê nó.
+Mở `.env`, thay `mat_khau_cua_ban` bằng mật khẩu thật ở **cả hai dòng**. File `.env` chứa mật khẩu nên **không bao giờ commit**; `git status` không được liệt kê nó.
 
 Từ giờ có hai cách chạy:
 
@@ -147,7 +181,8 @@ uv run --env-file .env english-study     # MySQL (chỉ chạy được sau khi 
 
 | Thông báo | Nguyên nhân | Cách sửa |
 |---|---|---|
-| `Can't connect to MySQL server` (2003) | MySQL chưa chạy hoặc sai cổng | macOS: `brew services start mysql@8.4`. Windows: mở Services, bật MySQL |
+| `mysql: command not found` / `'mysql' is not recognized` | Chưa thêm `PATH` | Làm lại bước thêm `PATH`, rồi mở cửa sổ terminal mới |
+| `Can't connect to MySQL server` (2003) | MySQL chưa chạy hoặc sai cổng | macOS: `brew services start mysql@8.4`. Windows: mở **Services**, tìm **MySQL84**, bấm **Start** |
 | `Access denied for user` (1045) | Sai user hoặc mật khẩu | Kiểm tra `.env`, ký tự đặc biệt trong mật khẩu |
 | `Access denied ... to database` (1044) | Thiếu quyền | Chạy lại hai lệnh `GRANT` |
 | `Unknown database` (1049) | Chưa tạo database | Chạy lại lệnh `CREATE DATABASE` |
